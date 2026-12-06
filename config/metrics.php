@@ -183,6 +183,22 @@ return [
             ],
         ],
 
+        // Aggregates only, one currency per snapshot, never a personal ledger: see Dot.Finance's
+        // docs/integrations/analytics-finance-metrics.md, which this entry matches key for key.
+        'finance' => [
+            'label' => 'Dot.Finance',
+            'engine' => 'financial',
+            'metrics' => [
+                'income_mtd_cents' => ['label' => 'Income this month', 'type' => 'cents', 'good' => 'up'],
+                'expense_mtd_cents' => ['label' => 'Expenses this month', 'type' => 'cents', 'good' => 'neutral'],
+                'transactions_mtd' => ['label' => 'Transactions this month', 'type' => 'count', 'good' => 'neutral'],
+                'accounts' => ['label' => 'Accounts', 'type' => 'count', 'good' => 'neutral'],
+                'open_findings' => ['label' => 'Open findings', 'type' => 'count', 'good' => 'down'],
+                'pending_approvals' => ['label' => 'Approvals waiting', 'type' => 'count', 'good' => 'down'],
+                'receivables_cents' => ['label' => 'Owed by customers', 'type' => 'cents', 'good' => 'neutral'],
+            ],
+        ],
+
     ],
 
 ];

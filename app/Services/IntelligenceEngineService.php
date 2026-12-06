@@ -136,6 +136,15 @@ class IntelligenceEngineService
             'engines' => ['operational'],
             'produces' => ['Workbook activity trend', 'Formula error trend'],
         ],
+
+        'finance' => [
+            'label' => 'Dot.Finance',
+            'description' => 'Income, expenses and what customers owe',
+            'color' => 'yellow',
+            'contributions' => ['Income this month', 'Expenses this month', 'Transactions this month', 'Accounts', 'Open findings', 'Approvals waiting', 'Owed by customers'],
+            'engines' => ['financial'],
+            'produces' => ['Income and expense trend', 'Receivables trend'],
+        ],
     ];
 
     /**
@@ -168,7 +177,7 @@ class IntelligenceEngineService
         ],
         'financial' => [
             'label' => 'Financial Intelligence Engine',
-            'sources' => ['auction', 'emall'],
+            'sources' => ['finance', 'auction', 'emall'],
             'produces' => ['Cash flow forecast', 'Cost per unit', 'Profitability by segment'],
         ],
         'people' => [

@@ -60,6 +60,7 @@ publishing platform's own environment (never committed). Generate one with `php 
 | `design` | `ANALYTICS_INGEST_SECRET_DESIGN` |
 | `projects` | `ANALYTICS_INGEST_SECRET_PROJECTS` |
 | `sheet` | `ANALYTICS_INGEST_SECRET_SHEET` |
+| `finance` | `ANALYTICS_INGEST_SECRET_FINANCE` |
 
 * A **blank or absent** secret means that platform cannot call at all. Nothing is enabled until an operator sets one.
 * The `platform` field in the body picks which secret is checked, so a platform can only ever publish **as itself**:
@@ -329,6 +330,22 @@ Counted over the workbooks that belong to the company's team. Counts only: no wo
 | `awaiting_approval` | Workbooks waiting for approval | whole number >= 0 | lower |
 | `approved` | Approved workbooks | whole number >= 0 | no preference |
 | `templates` | Team templates | whole number >= 0 | no preference |
+
+#### `finance` (Dot.Finance)
+
+One snapshot per company ledger, never a personal ledger. Totals and counts only: no transaction, description, party,
+account name or amount per person. Month-to-date figures run from the first of the month to the snapshot day.
+`receivables_cents` is sent only when accounting is on and customers owe something.
+
+| Key | Meaning | Kind | Better when |
+|---|---|---|---|
+| `income_mtd_cents` | Income this month | whole cents >= 0 (needs `currency`) | higher |
+| `expense_mtd_cents` | Expenses this month | whole cents >= 0 (needs `currency`) | no preference |
+| `transactions_mtd` | Transactions this month | whole number >= 0 | no preference |
+| `accounts` | Accounts | whole number >= 0 | no preference |
+| `open_findings` | Open findings | whole number >= 0 | lower |
+| `pending_approvals` | Approvals waiting | whole number >= 0 | lower |
+| `receivables_cents` | Owed by customers | whole cents >= 0 (needs `currency`) | no preference |
 
 Money keys (`*_cents`) require `metrics.currency`.
 
