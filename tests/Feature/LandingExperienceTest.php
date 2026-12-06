@@ -163,7 +163,7 @@ class LandingExperienceTest extends TestCase
 
         $this->report('tasks', [$this->yesterday() => ['open' => 122, 'overdue' => 12]]);
         $this->actingAs($this->owner)->get('/dashboard')->assertOk()->assertSee('Everything reporting is current.')
-            ->assertSee('Karoo Freight: 1 of 11 platforms that can report is reporting.');
+            ->assertSee('Karoo Freight: 1 of 12 platforms that can report is reporting.');
     }
 
     public function test_the_way_back_to_infodot_is_in_the_same_words_on_every_platform(): void
@@ -218,7 +218,7 @@ class LandingExperienceTest extends TestCase
         $this->assertStringContainsString('Report before 121 on '.now()->utc()->startOfDay()->subDays(2)->format('j M Y'), $stage);
 
         $more = preg_replace('/\s+/', ' ', strip_tags($this->sourcesCount($html)));
-        $this->assertStringContainsString('2 of 11 platforms that can report are reporting data: Dot.Tasks and Dot.HR. Dot.Emall is connected and has not sent a figure yet. Counted from this company\'s data sources.', $more);
+        $this->assertStringContainsString('2 of 12 platforms that can report are reporting data: Dot.Tasks and Dot.HR. Dot.Emall is connected and has not sent a figure yet. Counted from this company\'s data sources.', $more);
 
         $response->assertSee('2 alerts open')->assertSee('Overdue tasks are above their usual range')
             ->assertSee('1 recommended action')->assertSee('Review the oldest leave requests')
