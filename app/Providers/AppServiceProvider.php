@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Middleware\EnsureCompanyEntitled;
 use App\Http\Middleware\ReverifyWithInfoDot;
+use App\Listeners\ApplyConnectEvent;
 use App\Models\DataSource;
 use App\Models\User;
 use App\Observers\DataSourceObserver;
@@ -14,8 +15,10 @@ use App\Services\CurrencyService;
 use App\Services\IntelligenceEngineService;
 use App\Services\ReportGenerationService;
 use App\Support\EssentialCron;
+use Dot\Connect\Events\ConnectEventReceived;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -50,6 +53,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         EssentialCron::listen();
+
+        // R-81: changes to people and companies that InfoDot sends (only when Connect is switched on).
+        Event::listen(ConnectEventReceived::class, ApplyConnectEvent::class);
 
         $this->prepareIntelligenceStore();
 
