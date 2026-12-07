@@ -8,6 +8,7 @@ use App\Models\DataSource;
 use App\Models\Recommendation;
 use App\Models\User;
 use App\Services\AiModelRouter;
+use App\Services\Connect\SourceDirectory;
 use App\Services\IntelligenceEngineService;
 use App\Services\Metrics\MetricReader;
 use Illuminate\Http\RedirectResponse;
@@ -72,7 +73,7 @@ class WorkspaceController extends Controller
             'state' => $state,
             'canConnect' => $user->can('create', DataSource::class),
             'notConnected' => collect($dashboard['platforms'])->where('connected', false)->pluck('label')->values(),
-            'primary' => $this->primaryAction($user, $state, $ai->hasProvider()),
+            'primary' => $this->primaryAction($user, $state, $ai->hasProvider(), app(SourceDirectory::class)->available($team)),
             'connected' => $connected,
             'reporting' => $reporting,
             'figures' => $figures,
@@ -111,9 +112,14 @@ class WorkspaceController extends Controller
      *
      * @return array{label: string, route: string, why: string}
      */
-    private function primaryAction(User $user, string $state, bool $assistantAvailable): array
+    private function primaryAction(User $user, string $state, bool $assistantAvailable, bool $sourcesFromRegistry = false): array
     {
         $managesSources = $user->can('create', DataSource::class);
+
+        // R-81: with Dot Connect on nobody connects a platform by hand, so the step is to look at what is expected.
+        if ($state !== 'reporting' && $sourcesFromRegistry) {
+            return ['label' => 'See your sources', 'route' => 'workspace.sources', 'why' => 'The platforms your company uses send their figures here once a day. Sources shows which are expected and whether each one answers.'];
+        }
 
         if ($state !== 'reporting') {
             if (! $managesSources) {

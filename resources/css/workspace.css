@@ -256,6 +256,26 @@ code.font-mono, input.font-mono, pre.font-mono, .font-code { font-family: var(--
 .bp-group[data-group='attention'] .bp-state { color: var(--danger); font-weight: 500; }
 .bp-source { margin: 16px 0 0; color: var(--mist); font: 400 12px/1.6 var(--font-mono); }
 
+/* Sources read from InfoDot's registry (Dot Connect). The business-platforms rows, with a state line and one action. */
+.src { padding: clamp(16px, 3vw, 32px); }
+.src-list { margin-top: 20px; }
+.src-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) 11rem; align-items: center; gap: 4px 24px; min-height: 56px; padding: 10px 0; border-top: 1px solid var(--line); }
+.src-list li:last-child { border-bottom: 1px solid var(--line); }
+.src-what, .src-detail { display: grid; gap: 2px; min-width: 0; }
+.src-detail { color: var(--mist); font-size: 14px; }
+.src-row[data-figures='late'] .src-figures, .src-row[data-reach='not_answering'] .src-reach { color: var(--danger); font-weight: 500; }
+.src-act, .src-check { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--s4); border: 1px solid var(--line); border-radius: var(--r); color: var(--paper); font-size: 14px; font-weight: 500; cursor: pointer; transition: background 120ms; }
+.src-check { border-color: var(--paper); }
+.src-act { grid-column: 3; justify-self: end; }
+.src-act:hover, .src-check:hover { background: var(--hover); }
+.src-act:focus-visible, .src-check:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.src-check[disabled] { color: var(--mist); border-color: var(--line); cursor: progress; }
+@media (max-width: 720px) {
+    .src-row { grid-template-columns: minmax(0, 1fr); }
+    .src-act, .src-check { min-height: 44px; }
+    .src-act { grid-column: 1; justify-self: start; }
+}
+
 ::selection { background: var(--paper); color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {
