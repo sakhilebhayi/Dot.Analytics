@@ -176,6 +176,23 @@ class ConnectSourcesTest extends TestCase
         $this->panel()->assertSee('No platform sends this company');
     }
 
+    public function test_a_company_that_stopped_sharing_in_infodot_is_told_so_and_no_platform_is_asked(): void
+    {
+        $this->hub->stopped = [self::ACME];
+
+        $this->panel()->assertSee('Sharing stopped by your company in InfoDot')->assertDontSee('Did not answer');
+        $this->assertSame([], $this->asked);
+    }
+
+    public function test_each_pass_names_the_company_it_is_for(): void
+    {
+        $this->panel();
+
+        $asks = collect($this->hub->requests)->filter(fn (Request $r) => str_ends_with($r->url(), '/token'))->map(fn (Request $r) => $r->data());
+        $this->assertCount(3, $asks);
+        $asks->each(fn (array $ask) => $this->assertSame(self::ACME, $ask['company'] ?? null));
+    }
+
     // ---- checking ---------------------------------------------------------------------------------
 
     public function test_the_answers_are_remembered_and_check_now_asks_again_at_most_every_half_minute(): void

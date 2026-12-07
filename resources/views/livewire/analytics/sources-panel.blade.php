@@ -12,12 +12,13 @@
         'not_answering' => 'Did not answer',
         'not_offered' => 'Cannot be asked yet',
         'nothing_held' => 'Holds nothing for this company',
+        'sharing_stopped' => 'Sharing stopped by your company in InfoDot',
     ];
 @endphp
 <section class="bp src" data-testid="sources" aria-labelledby="src-title">
     <div class="bp-head">
         <h2 id="src-title">Sources</h2>
-        <p>The platforms that send figures for {{ Auth::user()?->currentTeam?->name ?? 'your company' }} here. The list comes from InfoDot, so there is nothing to connect by hand. Which platforms the company may use is managed <a href="{{ $infodot }}/platforms">in InfoDot</a>.</p>
+        <p>The platforms that send figures for {{ Auth::user()?->currentTeam?->name ?? 'your company' }} here. The list comes from InfoDot, so there is nothing to connect by hand. Which platforms the company may use is managed <a href="{{ $infodot }}/platforms">in InfoDot</a>, and what they share with each other on <a href="{{ $infodot }}/connected-platforms">Connected platforms</a>.</p>
     </div>
 
     @if($loading)
