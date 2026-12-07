@@ -129,12 +129,17 @@ class SourceDirectory
         return $granted;
     }
 
-    /** @return array{state: 'answering'|'nothing_held'|'not_offered'|'not_answering', last_change_at?: string} */
+    /** @return array{state: 'answering'|'nothing_held'|'not_offered'|'not_answering'|'sharing_stopped', last_change_at?: string} */
     private function ask(string $platform, string $company): array
     {
         try {
-            $answer = Connect::call($platform, ['summary.read'])->get('/summary', ['company' => $company]);
+            // The pass names the company, so InfoDot can refuse it when the company has stopped this platform sharing with us.
+            $answer = Connect::call($platform, ['summary.read'], null, $company)->get('/summary', ['company' => $company]);
         } catch (ConnectUnavailable|ConnectionException $e) {
+            if ($e instanceof ConnectUnavailable && $e->reason === 'invalid_grant') {
+                return ['state' => 'sharing_stopped'];
+            }
+
             Log::notice('A source did not answer a summary read.', ['platform' => $platform, 'reason' => $e instanceof ConnectUnavailable ? $e->reason : 'unreachable']);
 
             return ['state' => 'not_answering'];
