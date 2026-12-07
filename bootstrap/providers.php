@@ -5,6 +5,7 @@ use App\Providers\EventServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\HealthCheckServiceProvider;
 use App\Providers\JetstreamServiceProvider;
+use Dot\Connect\DotConnectServiceProvider;
 use Dot\SsoClient\DotSsoServiceProvider;
 
 return [
@@ -14,4 +15,5 @@ return [
     HealthCheckServiceProvider::class,
     JetstreamServiceProvider::class,
     DotSsoServiceProvider::class,
+    DotConnectServiceProvider::class,
 ];

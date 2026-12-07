@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\EcosystemAuthController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureCompanyEntitled;
+use App\Http\Middleware\FollowBusinessContext;
 use App\Http\Middleware\ReverifyWithInfoDot;
 use App\Models\AnalyticsReport;
 use App\Services\ReportGenerationService;
@@ -40,6 +41,8 @@ Route::middleware([
     config('jetstream.auth_session'),
     'verified',
     ReverifyWithInfoDot::class,
+    // R-81: the person's companies follow InfoDot during the session (off unless DOTCONNECT_ENABLED).
+    FollowBusinessContext::class,
     // R-50: the company must still hold Dot.Analytics. The public library and sign-in are outside this group.
     EnsureCompanyEntitled::class,
 ])->group(function () {
