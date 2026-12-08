@@ -277,4 +277,23 @@ class MyLibraryTest extends TestCase
         $this->actingAs($user)->post('/me/alerts/read')->assertRedirect('/me/alerts');
         $this->actingAs($user)->delete('/me/saved/'.$user->librarySaved()->firstOrFail()->id)->assertRedirect('/me/saved');
     }
+
+    /** ANALYTICS-22: the watch page said "Email is ... off" while company emails are on. Each page now names its own email. */
+    public function test_the_watch_page_says_which_email_is_off(): void
+    {
+        $user = User::factory()->withPersonalTeam()->create();
+
+        $this->actingAs($user)->get('/me/watch?kind=industry&key=manufacturing')->assertOk()
+            ->assertSee('The email digest of what you watch is separate, and off until you turn it on in your preferences.')
+            ->assertSee('Company briefings and critical alerts have their own email setting there.')
+            ->assertDontSee('Email is separate and off until you turn it on.');
+    }
+
+    public function test_preferences_say_company_emails_are_on_until_unticked(): void
+    {
+        $user = User::factory()->withPersonalTeam()->create();
+
+        $this->actingAs($user)->get('/me/preferences')->assertOk()
+            ->assertSee('They also come by email until you untick them here.');
+    }
 }

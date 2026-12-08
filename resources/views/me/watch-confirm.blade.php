@@ -1,7 +1,7 @@
 <x-me-layout title="Watch {{ $target['label'] }}">
     <div class="wrap page-head">
         <h1>Watch {{ $target['label'] }}?</h1>
-        <p class="lede">{{ $target['sub'] }}. When something new is collected that touches it, it appears in your alerts with the reason. Email is separate and off until you turn it on.</p>
+        <p class="lede">{{ $target['sub'] }}. When something new is collected that touches it, it appears in your alerts with the reason. The email digest of what you watch is separate, and off until you turn it on in your preferences. Company briefings and critical alerts have their own email setting there.</p>
     </div>
     <div class="wrap section">
         @if($already)
