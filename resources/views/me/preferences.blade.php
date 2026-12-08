@@ -15,7 +15,7 @@
 
     <section class="wrap section" aria-labelledby="m-h">
         <div class="section-head"><h2 id="m-h">Company emails</h2></div>
-        <p class="prose">Briefings and critical alerts for the companies you belong to always appear in the bell. Choose whether they also come by email.</p>
+        <p class="prose">Briefings and critical alerts for the companies you belong to always appear in the bell. They also come by email until you untick them here.</p>
         <form method="post" action="{{ route('me.preferences.mail') }}" class="form-stack">
             @csrf @method('PUT')
             <label><input type="checkbox" name="mail_briefings" value="1" @checked($mailBriefings)> Email me daily, weekly and monthly briefings</label>
