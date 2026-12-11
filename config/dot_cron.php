@@ -24,6 +24,7 @@ return [
         'analytics:briefings',       // ExecutiveBriefingReady (database + mail)
         'analytics:run-engines',     // CriticalAlertTriggered from critical insights
         'analytics:compute-metrics', // CriticalAlertTriggered from metric anomalies
+        'analytics:report-activity', // digital office O5: open alerts to each company's InfoDot office (it notifies there)
     ],
 
     // Paused on purpose while essential_only is on: they send nothing. Listed so the owner can decide each one.

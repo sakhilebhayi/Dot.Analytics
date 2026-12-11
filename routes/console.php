@@ -28,6 +28,10 @@ Schedule::command(RunIntelligenceEnginesCommand::class)->everySixHours()
     ->onOneServer()
     ->description('Run intelligence engines across all teams');
 
+// Digital office, O5: open alerts and pending recommendations, sent to each company's InfoDot office every hour.
+Schedule::command('analytics:report-activity')->hourlyAt(39)->withoutOverlapping(30)->onOneServer()
+    ->description('Report open alerts and recommendations to InfoDot');
+
 // Generate daily briefings at 06:00 every morning
 Schedule::command(GenerateBriefingsCommand::class, ['daily'])
     ->dailyAt('06:00')
