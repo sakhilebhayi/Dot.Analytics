@@ -53,7 +53,7 @@ class EssentialCronTest extends TestCase
      */
     public function test_every_job_that_notifies_or_feeds_a_notifier_is_essential(): void
     {
-        $mustRun = ['library:digest', 'library:scan', 'intelligence:collect', 'analytics:briefings', 'analytics:run-engines', 'analytics:compute-metrics'];
+        $mustRun = ['library:digest', 'library:scan', 'intelligence:collect', 'analytics:briefings', 'analytics:run-engines', 'analytics:compute-metrics', 'analytics:report-activity'];
 
         $schedule = app(Schedule::class);
         foreach ($mustRun as $command) {
