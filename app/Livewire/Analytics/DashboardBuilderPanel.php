@@ -4,7 +4,9 @@ namespace App\Livewire\Analytics;
 
 use App\Models\AnalyticsDashboard;
 use App\Models\DashboardWidget;
+use App\Services\Metrics\MetricCatalogue;
 use App\Services\Metrics\MetricReader;
+use App\Support\DashboardPresets;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -128,6 +130,79 @@ class DashboardBuilderPanel extends Component
         $team = Auth::user()?->currentTeam;
 
         return $team ? app(MetricReader::class)->pickable($team) : [];
+    }
+
+    /**
+     * Each preset with what it can show now: the widgets whose platform is connected, and the platforms still to connect.
+     *
+     * @return array<string, array{name: string, for: string, group: string, available: int, total: int, missing: list<string>}>
+     */
+    #[Computed]
+    public function presets(): array
+    {
+        $catalogue = app(MetricCatalogue::class);
+        $out = [];
+
+        foreach (DashboardPresets::all() as $key => $preset) {
+            $available = array_filter($preset['widgets'], fn (array $w) => $this->labelFor($w['metric']) !== null);
+            $missing = collect($preset['widgets'])
+                ->reject(fn (array $w) => $this->labelFor($w['metric']) !== null)
+                ->map(fn (array $w) => $catalogue->platform(strtok($w['metric'], '.'))['label'] ?? null)
+                ->filter()->unique()->values()->all();
+
+            $out[$key] = ['name' => $preset['name'], 'for' => $preset['for'], 'group' => $preset['group'], 'available' => count($available), 'total' => count($preset['widgets']), 'missing' => $missing];
+        }
+
+        return $out;
+    }
+
+    /** Creates a dashboard from a preset, with a widget for every metric a connected platform reports; nothing else is added. */
+    public function createFromPreset(string $key): void
+    {
+        Gate::authorize('edit-dashboards');
+
+        $preset = DashboardPresets::find($key);
+        if ($preset === null) {
+            return;
+        }
+
+        $widgets = array_values(array_filter($preset['widgets'], fn (array $w) => $this->labelFor($w['metric']) !== null));
+        if ($widgets === []) {
+            $this->addError('preset', 'Connect '.implode(' or ', $this->presets()[$key]['missing']).' first: this dashboard only shows metrics a connected platform reports.');
+
+            return;
+        }
+
+        $team = Auth::user()->currentTeam;
+        $title = $preset['name'];
+        for ($n = 2; AnalyticsDashboard::where('title', $title)->exists(); $n++) {
+            $title = $preset['name'].' '.$n;
+        }
+
+        $dashboard = AnalyticsDashboard::create([
+            'team_id' => $team->id,
+            'user_id' => Auth::id(),
+            'title' => $title,
+            'is_default' => ! AnalyticsDashboard::exists(),
+        ]);
+
+        foreach ($widgets as $position => $widget) {
+            DashboardWidget::create([
+                'analytics_dashboard_id' => $dashboard->id,
+                'widget_type' => $widget['type'],
+                'title' => $this->labelFor($widget['metric']),
+                'col' => ($position % 3) * 4,
+                'row' => intdiv($position, 3),
+                'width' => $widget['type'] === 'trend' ? 8 : 4,
+                'height' => 2,
+                'config' => ['metric_key' => $widget['metric']],
+            ]);
+        }
+
+        $this->activeDashboardId = $dashboard->id;
+        $this->reset(['showNewDashboard']);
+        $this->resetErrorBag('preset');
+        unset($this->dashboards, $this->activeDashboard, $this->widgets, $this->rendered);
     }
 
     public function createDashboard(): void

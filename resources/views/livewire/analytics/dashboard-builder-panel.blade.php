@@ -22,6 +22,7 @@
             </div>
             <button type="submit" class="press" style="margin-top:1.45rem;background:var(--gold);color:var(--ink);padding:0.5rem 1rem;border-radius:0.35rem;font-size:0.8rem;font-weight:600;">Create</button>
         </form>
+        @include('livewire.analytics.partials.dashboard-presets')
     @endif
 
     @if($this->dashboards->isEmpty())
@@ -31,6 +32,11 @@
                 @can('edit-dashboards') Create one, then add KPI tiles and trends from your connected platforms. @else Someone who can edit dashboards has not made one yet. @endcan
             </p>
         </div>
+        @can('edit-dashboards')
+            @unless($showNewDashboard)
+                <div style="margin-top:1rem;">@include('livewire.analytics.partials.dashboard-presets')</div>
+            @endunless
+        @endcan
     @else
         {{-- Dashboard switcher --}}
         <div role="tablist" aria-label="Dashboards" style="display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-bottom:0;">
