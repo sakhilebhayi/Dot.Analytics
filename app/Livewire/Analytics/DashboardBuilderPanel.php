@@ -38,6 +38,9 @@ class DashboardBuilderPanel extends Component
 
     public bool $showNewDashboard = false;
 
+    /** T7: the preset list on its own, once a team has a dashboard (before that it shows in the empty state). */
+    public bool $showPresets = false;
+
     // Widget form state
     public string $widgetType = 'kpi';
 
@@ -156,6 +159,23 @@ class DashboardBuilderPanel extends Component
         return $out;
     }
 
+    public function togglePresets(): void
+    {
+        Gate::authorize('edit-dashboards');
+
+        $this->showPresets = ! $this->showPresets;
+        if ($this->showPresets) {
+            $this->showNewDashboard = false;
+        }
+    }
+
+    public function updatedShowNewDashboard(bool $open): void
+    {
+        if ($open) {
+            $this->showPresets = false;
+        }
+    }
+
     /** Creates a dashboard from a preset, with a widget for every metric a connected platform reports; nothing else is added. */
     public function createFromPreset(string $key): void
     {
@@ -200,7 +220,7 @@ class DashboardBuilderPanel extends Component
         }
 
         $this->activeDashboardId = $dashboard->id;
-        $this->reset(['showNewDashboard']);
+        $this->reset(['showNewDashboard', 'showPresets']);
         $this->resetErrorBag('preset');
         unset($this->dashboards, $this->activeDashboard, $this->widgets, $this->rendered);
     }

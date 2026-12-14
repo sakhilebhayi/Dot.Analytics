@@ -118,4 +118,31 @@ class DashboardPresetsTest extends TestCase
         $this->assertSame(0, AnalyticsDashboard::withoutGlobalScopes()->where('team_id', $other->currentTeam->id)->count());
         $this->assertSame(1, AnalyticsDashboard::withoutGlobalScopes()->where('team_id', $this->team->id)->count());
     }
+
+    /**
+     * T7 (Analytics walk): once a team had a dashboard, the presets were only inside "+ New dashboard", so a second
+     * walk did not find them. A "Presets" button beside it now opens the list on its own; using one closes it.
+     */
+    public function test_after_the_first_dashboard_the_presets_have_their_own_button(): void
+    {
+        $this->connect($this->team, 'hr');
+        $intro = 'Ready-made dashboards for a role or a kind of business.';
+
+        $panel = Livewire::actingAs($this->owner)->test(DashboardBuilderPanel::class)
+            ->assertSee($intro)->assertDontSee('aria-controls="dashboard-presets-panel"', false);
+        $panel->call('createFromPreset', 'people');
+
+        $panel->assertDontSee($intro)->assertSee('aria-controls="dashboard-presets-panel"', false)->assertSeeHtml('aria-expanded="false"')
+            ->call('togglePresets')
+            ->assertSee($intro)->assertSeeHtml('aria-expanded="true"')->assertDontSee('Dashboard name')
+            ->call('createFromPreset', 'people')
+            ->assertDontSee($intro)->assertSet('showPresets', false);
+
+        $this->assertSame(['People', 'People 2'], AnalyticsDashboard::where('team_id', $this->team->id)->orderBy('id')->pluck('title')->all());
+
+        $panel->call('togglePresets')->assertSet('showPresets', true)->set('showNewDashboard', true)->assertSet('showPresets', false);
+
+        $viewer = $this->memberOf($this->owner, 'viewer');
+        Livewire::actingAs($viewer)->test(DashboardBuilderPanel::class)->assertDontSee('aria-controls="dashboard-presets-panel"', false)->call('togglePresets')->assertForbidden();
+    }
 }
