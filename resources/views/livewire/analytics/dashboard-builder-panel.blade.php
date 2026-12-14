@@ -7,9 +7,16 @@
             <p style="font-size:0.75rem;color:var(--mist);margin:0.3rem 0 0;max-width:62ch;">Save the metrics you watch together. Widgets show real numbers from connected platforms, as a KPI tile or a trend.</p>
         </div>
         @can('edit-dashboards')
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            @if($this->dashboards->isNotEmpty())
+                <button type="button" wire:click="togglePresets" aria-controls="dashboard-presets-panel" aria-expanded="{{ $showPresets ? 'true' : 'false' }}" class="press" style="font-size:0.72rem;padding:0.4rem 0.85rem;background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:0.4rem;">
+                    {{ $showPresets ? 'Close presets' : 'Presets' }}
+                </button>
+            @endif
             <button wire:click="$toggle('showNewDashboard')" class="press" style="font-size:0.72rem;padding:0.4rem 0.85rem;background:transparent;border:1px solid var(--line);color:var(--paper);border-radius:0.4rem;">
                 {{ $showNewDashboard ? 'Cancel' : '+ New dashboard' }}
             </button>
+            </div>
         @endcan
     </div>
 
@@ -23,6 +30,10 @@
             <button type="submit" class="press" style="margin-top:1.45rem;background:var(--gold);color:var(--ink);padding:0.5rem 1rem;border-radius:0.35rem;font-size:0.8rem;font-weight:600;">Create</button>
         </form>
         @include('livewire.analytics.partials.dashboard-presets')
+    @endif
+
+    @if($showPresets && ! $showNewDashboard && $this->dashboards->isNotEmpty())
+        <div id="dashboard-presets-panel">@include('livewire.analytics.partials.dashboard-presets')</div>
     @endif
 
     @if($this->dashboards->isEmpty())
