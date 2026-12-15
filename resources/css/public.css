@@ -236,9 +236,8 @@ button, input, select { font: inherit; color: inherit; }
 .empty-note b { font-weight: 600; }
 
 /* Search */
-.search-big { display: flex; max-width: 640px; margin-top: 18px; }
-.search-big input { flex: 1; min-height: 52px; padding: 0 16px; font-size: 18px; border: 1px solid var(--ink); border-right: 0; border-radius: var(--radius) 0 0 var(--radius); background: var(--field); }
-.search-big button { min-height: 52px; padding: 0 22px; border: 1px solid var(--ink); border-radius: 0 var(--radius) var(--radius) 0; background: var(--ink); color: var(--ground); font-weight: 500; font-size: 16px; cursor: pointer; }
+/* The library's search boxes are the header's search pill (owner, 2026-12-15: every search box looks like the header's). */
+.search-pill { margin-top: 18px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .chips a { padding: 6px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); background: var(--field); font-size: 14px; text-decoration: none; transition: box-shadow 120ms; }
 .chips a:hover { box-shadow: inset 0 0 0 1px var(--ink); }
@@ -285,7 +284,6 @@ button, input, select { font: inherit; color: inherit; }
     .tape dl { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
     .tape dd { margin-bottom: 8px; }
     .foot-grid { grid-template-columns: minmax(0, 1fr); }
-    .search-big input { min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -366,7 +364,7 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 720px) { .rows > li { grid-template-columns: minmax(0, 1fr); } }
 .notfound .lede { margin-top: 16px; max-width: 60ch; font-size: 19px; color: var(--muted); }
 .notfound .prov { margin-bottom: 14px; }
-.notfound .search-big { margin-top: 24px; }
+.notfound .search-pill { margin-top: 24px; }
 .notfound .btn-row { margin-top: 18px; }
 .notfound section { margin-top: 40px; }
 
@@ -375,8 +373,6 @@ button, input, select { font: inherit; color: inherit; }
 .btn:hover { transform: translateY(-1px); background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.quiet { background: transparent; border-color: var(--accent); color: var(--accent); }
 .btn.quiet:hover { background: var(--accent); color: var(--accent-ink); }
-.search-big button { transition: background 140ms, border-color 140ms, color 140ms; }
-.search-big button:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .src-card h3 a, .matrix td a, .cover-list a, .lines a, .results li a, .rows .what a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; text-decoration-thickness: 2px; transition: text-decoration-color 140ms; }
 .src-card h3 a:hover, .matrix td a:hover, .cover-list a:hover, .lines a:hover, .results li a:hover, .rows .what a:hover { text-decoration-color: var(--accent); }
 .matrix td { transition: box-shadow 140ms; }
@@ -428,6 +424,8 @@ button, input, select { font: inherit; color: inherit; }
     --dsr-text: var(--ink);
     --dsr-text-2: var(--ink);
     --dsr-text-3: var(--muted);
+    /* a search pill in a page is no wider than the header's */
+    --dsr-page-w: 640px;
 }
 /* The header is the shared dot-ui header (public/dot-ui/css/dot-header.css), mapped onto the library's tokens here (unlayered, on :root).
    NB: in this file --ink is the TEXT and --ground the page. The strict policy (style-src 'self') is why none of this is inline. */
@@ -458,7 +456,6 @@ button, input, select { font: inherit; color: inherit; }
 }
 @media (max-width: 1100px) {
     .chips li a, ul.chips a { display: inline-flex; align-items: center; min-height: 44px; }
-    .search-big input, .search-big button { min-height: 44px; }
 }
 .matrix-wrap { min-height: 44px; }
 

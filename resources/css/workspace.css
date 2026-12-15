@@ -311,13 +311,7 @@ code.font-mono, input.font-mono, pre.font-mono, .font-code { font-family: var(--
     --dsr-text: var(--paper);
     --dsr-text-2: var(--paper);
     --dsr-text-3: var(--mist);
-    --dsr-filter-bg: var(--ink-soft);
-    --dsr-filter-ink: var(--paper);
-    --dsr-filter-placeholder: var(--mist);
-    --dsr-filter-border: var(--line);
-    --dsr-filter-border-hover: var(--mist);
-    --dsr-filter-border-focus: var(--paper);
-    --dsr-filter-radius: 4px;
+    /* in-page filters are the header's search pill since dot-ui 0.7.0, so the old filter tokens are gone */
 }
 .dh { border-bottom: 1px solid var(--line); }
 .ws-filter { margin-bottom: 1.75rem; }
