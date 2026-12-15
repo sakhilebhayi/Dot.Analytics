@@ -132,6 +132,8 @@ class DotUiHeaderTest extends TestCase
             }
         }
         $this->assertSame([], $plain, 'a search box that is not the pill: use <x-dot.search :page="true"> or <x-dot.filter-search>');
+        // A global focus ring must not square the pill's ends or replace its shadow.
+        $this->assertStringContainsString(':focus-visible:where(:not(.dsr-filter))', (string) file_get_contents(base_path('resources/css/public.css')));
     }
 
     public function test_a_public_page_carries_no_switcher_and_asks_infodot_nothing(): void
