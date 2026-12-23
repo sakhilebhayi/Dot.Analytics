@@ -88,15 +88,52 @@ class DotUiHeaderTest extends TestCase
         $this->assertMatchesRegularExpression('/<input[^>]*\bid="q-top"[^>]*\btype="search"[^>]*\bname="q"[^>]*\bplaceholder="Search or ask"[^>]*\bmaxlength="160"/', $html);
         $this->assertStringContainsString('class="dsr-input"', $html, 'the shared pill');
         $this->assertStringNotContainsString('<form class="find wide"', $html, 'the old header form is gone');
-        $this->assertSame(1, substr_count($html, 'class="dsr-input"'), 'one pill: on a phone the header opens it as a sheet (no second copy in a menu)');
+        $this->assertSame(1, substr_count($html, 'id="q-top"'), 'one header pill: on a phone the header opens it as a sheet (no second copy in a menu); the page\'s own search box is a pill too since 0.7.0');
         $this->assertStringContainsString('data-dh-search-toggle', $html);
         $this->assertStringContainsString('My library', $html);
         $this->assertStringContainsString('dsr dsr--nohint', $html, 'no invented Ctrl K hint');
     }
 
-    public function test_the_page_search_boxes_in_the_body_are_not_touched(): void
+    /**
+     * Owner, 2026-12-15: every search box looks like the header's search pill. The library's own boxes (front page,
+     * find, not found) are <x-dot.search :page="true">, still sending q to the find page.
+     */
+    public function test_the_page_search_boxes_in_the_body_are_the_header_pill(): void
     {
-        $this->get('/')->assertOk()->assertSee('<form class="search-big"', false)->assertSee('id="q-home"', false);
+        foreach (['/' => 'q-home', '/find' => 'q-find', '/no-such-page-here' => 'q-404'] as $path => $id) {
+            $html = $this->get($path)->getContent();
+
+            $this->assertMatchesRegularExpression('/<div class="dsr[^"]*\bdsr--page\b[^"]*"/', $html, $path);
+            $this->assertMatchesRegularExpression('/<form[^>]*role="search"[^>]*action="'.preg_quote(route('intel.find'), '/').'"/', $html, $path);
+            $this->assertMatchesRegularExpression('/<input[^>]*name="q"[^>]*id="'.$id.'"|<input[^>]*id="'.$id.'"[^>]*name="q"/', $html, $path);
+            $this->assertStringNotContainsString('search-big', $html, $path);
+        }
+
+        $this->get('/find?q=repo+rate')->assertSee('value="repo rate"', false);
+    }
+
+    public function test_every_in_page_search_box_is_the_header_pill(): void
+    {
+        $this->assertStringStartsWith('0.7.', (string) file(base_path('dot-ui/VERSION'))[1]);
+
+        $css = (string) file_get_contents(public_path('dot-ui/css/dot-search.css'));
+        $this->assertMatchesRegularExpression('/\.dsr-filter\s*\{[^}]*height:\s*var\(--dsr-h\)[^}]*border-radius:\s*var\(--dsr-radius\)/s', $css);
+
+        $plain = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'))) as $file) {
+            if (! str_ends_with($file->getPathname(), '.blade.php') || str_contains($file->getPathname(), '/components/dot/')) {
+                continue;
+            }
+            preg_match_all('/<input\b[^>]*>/s', (string) file_get_contents($file->getPathname()), $inputs);
+            foreach ($inputs[0] as $input) {
+                if (str_contains($input, 'type="search"') && ! str_contains($input, 'dsr-filter')) {
+                    $plain[] = $file->getFilename();
+                }
+            }
+        }
+        $this->assertSame([], $plain, 'a search box that is not the pill: use <x-dot.search :page="true"> or <x-dot.filter-search>');
+        // A global focus ring must not square the pill's ends or replace its shadow.
+        $this->assertStringContainsString(':focus-visible:where(:not(.dsr-filter))', (string) file_get_contents(base_path('resources/css/public.css')));
     }
 
     public function test_a_public_page_carries_no_switcher_and_asks_infodot_nothing(): void
