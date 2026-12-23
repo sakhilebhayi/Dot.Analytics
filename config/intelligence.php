@@ -31,6 +31,9 @@ return [
     'page_cache' => (bool) env('INTEL_PAGE_CACHE', true),
     'page_cache_store' => env('INTEL_PAGE_CACHE_STORE', 'pages'),
 
+    // The most seconds each collection pass spends removing expired pages; a backlog is cleared over several passes.
+    'page_cache_prune_seconds' => (float) env('INTEL_PAGE_CACHE_PRUNE_SECONDS', 10),
+
     'keys' => [
         'eia' => env('EIA_API_KEY'),
     ],
