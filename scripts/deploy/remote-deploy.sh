@@ -30,8 +30,9 @@ esac
 # The live SQLite files are left out of it: a tar of a database the app and the queue worker are writing, with
 # its -wal read a moment later, is not a consistent copy. Consistent copies are taken below, once maintenance
 # mode has stopped the writes (audit Q-03).
+# Cached pages are left out too: they expire while tar reads them, tar then fails, and they rebuild themselves.
 BACKUP="$HOME/dot-analytics-$MODE-$STAMP.tgz"
-( umask 077; tar czf "$BACKUP" --exclude=./vendor --exclude=./node_modules --exclude=./storage/logs --exclude=./public/build --exclude=./public/build.incoming --exclude='*.sqlite' --exclude='*-wal' --exclude='*-shm' . )
+( umask 077; tar czf "$BACKUP" --exclude=./vendor --exclude=./node_modules --exclude=./storage/logs --exclude='./storage/framework/cache/pages/*' --exclude=./public/build --exclude=./public/build.incoming --exclude='*.sqlite' --exclude='*-wal' --exclude='*-shm' . )
 chmod 600 "$BACKUP"
 ls -1t "$HOME"/dot-analytics-*.tgz | tail -n +4 | xargs -r rm -f
 SHOW_BACKUP="$(tilde "$BACKUP")"
