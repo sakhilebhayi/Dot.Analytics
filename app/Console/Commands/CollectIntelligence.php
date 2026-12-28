@@ -58,6 +58,9 @@ class CollectIntelligence extends Command
             PageCache::flush();
         }
 
+        // Retired pages are never read again, so the file driver never removes them: left alone they filled the disk.
+        $this->line('page cache: '.PageCache::prune((float) config('intelligence.page_cache_prune_seconds', 10)).' expired pages removed');
+
         return self::SUCCESS;
     }
 }
