@@ -193,40 +193,10 @@ parameters:
 			path: app/Livewire/Analytics/SearchPanel.php
 
 		-
-			message: '#^Method App\\Models\\AnalyticsAlert\:\:newScoutQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<static\(App\\Models\\AnalyticsAlert\)\> but returns Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\AnalyticsAlert\>\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Models/AnalyticsAlert.php
-
-		-
-			message: '#^Method App\\Models\\AnalyticsDashboard\:\:newScoutQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<static\(App\\Models\\AnalyticsDashboard\)\> but returns Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\AnalyticsDashboard\>\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Models/AnalyticsDashboard.php
-
-		-
-			message: '#^Method App\\Models\\AnalyticsReport\:\:newScoutQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<static\(App\\Models\\AnalyticsReport\)\> but returns Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\AnalyticsReport\>\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Models/AnalyticsReport.php
-
-		-
-			message: '#^Method App\\Models\\CrossPlatformInsight\:\:newScoutQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<static\(App\\Models\\CrossPlatformInsight\)\> but returns Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\CrossPlatformInsight\>\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Models/CrossPlatformInsight.php
-
-		-
 			message: '#^Method App\\Models\\IntelligenceEngineRun\:\:durationSeconds\(\) should return int\|null but returns float\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Models/IntelligenceEngineRun.php
-
-		-
-			message: '#^Method App\\Models\\Recommendation\:\:newScoutQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<static\(App\\Models\\Recommendation\)\> but returns Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Recommendation\>\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Models/Recommendation.php
 
 		-
 			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
@@ -281,18 +251,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Services/Intelligence/Fetchers/EiaFetcher.php
-
-		-
-			message: '#^Offset ''href'' on null in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Services/Intelligence/Fetchers/FeedFetcher.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Services/Intelligence/Fetchers/FeedFetcher.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Intelligence\\Indicator\:\:\$definition\.$#'
@@ -425,12 +383,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Services/Library/Targets.php
-
-		-
-			message: '#^Method App\\Services\\Metrics\\MetricReader\:\:rowsFor\(\) should return Illuminate\\Support\\Collection\<string, Illuminate\\Support\\Collection\<int, App\\Models\\ComputedMetric\>\> but returns Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\ComputedMetric\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Services/Metrics/MetricReader.php
 
 		-
 			message: '#^Method App\\Services\\Search\\GlobalSearch\:\:in\(\) should return Illuminate\\Support\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\AnalyticsAlert\>\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\AnalyticsDashboard\>\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\AnalyticsReport\>\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\CrossPlatformInsight\>\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Recommendation\>\.$#'
