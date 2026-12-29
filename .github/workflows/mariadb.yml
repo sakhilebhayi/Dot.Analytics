@@ -187,21 +187,31 @@ jobs:
           sums > before.txt; keys > keys-before.txt
           [ "$(wc -l < before.txt)" -ge 55 ]
           # The deploy's own function, taken out of the deploy script, with the settings where the live site keeps them: in .env.
-          printf 'DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_USERNAME=root\nDB_PASSWORD=\nDB_DATABASE=dotanalytics\nINTEL_DB_DRIVER=mysql\nINTEL_DB_DATABASE=dotanalytics_intel\n' > site.env
-          mkdir -p site && cp .env site/.env && cat site.env >> site/.env
+          # Quoted, as the move writes them.
+          printf "DB_CONNECTION='mysql'\nDB_HOST='127.0.0.1'\nDB_PORT='3306'\nDB_USERNAME='root'\nDB_PASSWORD=''\nDB_DATABASE='dotanalytics'\nINTEL_DB_DRIVER='mysql'\nINTEL_DB_DATABASE='dotanalytics_intel'\n" > site.env
+          mkdir -p site && grep -vE '^(INTEL_)?DB_' .env > site/.env && cat site.env >> site/.env
           { grep -E '^(tilde|envval)\(\)' scripts/deploy/remote-deploy.sh; sed -n '/^mariadb_copy() {/,/^}/p' scripts/deploy/remote-deploy.sh; } > copy.sh
+          # And its own look at which kind of database it has, up to where it reads the names of the SQLite files.
+          sed -n '/^DBDRIVER=/,/^esac/p; /^INTEL_DRIVER=/,/^esac/p' scripts/deploy/remote-deploy.sh > kind.sh; [ "$(grep -c '^esac' kind.sh)" = 2 ]
           cat > try.sh <<'Q'
           set -euo pipefail
           . "$TOP/copy.sh"; cd "$TOP/site"
-          DEPLOY_PATH="$PWD" MODE=deploy STAMP="$1" PHP=php DB_COPIES="" SHA="$(git rev-parse HEAD)" DBDRIVER=mysql INTEL_DRIVER=mysql
+          DEPLOY_PATH="$PWD" MODE=deploy STAMP="$1" PHP=php DB_COPIES="" SHA="$(git rev-parse HEAD)"
+          . "$TOP/kind.sh"; [ "$DBDRIVER $INTEL_DRIVER" = "mysql mysql" ]
           mariadb_copy main; mariadb_copy intel; echo "copies:$DB_COPIES"
           Q
           try() { env -u DB_CONNECTION -u DB_DATABASE -u INTEL_DB_DATABASE -u DB_HOST -u DB_PORT -u DB_USERNAME -u DB_PASSWORD TOP="$PWD" bash try.sh "$1"; }
           try one
           ls -la "$HOME"/dot-analytics-deploy-one.*; [ "$(stat -c %a "$HOME/dot-analytics-deploy-one.main.sql.gz")" = 600 ]
-          sed -i 's/^INTEL_DB_DATABASE=dotanalytics_intel/INTEL_DB_DATABASE=nowhere/' site/.env
+          sed -i "s/^INTEL_DB_DATABASE='dotanalytics_intel'/INTEL_DB_DATABASE='nowhere'/" site/.env
           if try two; then echo "::error::a failed copy said it succeeded"; exit 1; fi
           [ ! -e "$HOME/dot-analytics-deploy-two.intel.sql.gz" ]
+          for wrong in "DB_CONNECTION='pgsql'" "INTEL_DB_DRIVER='pgsql'"; do
+            cp site/.env site.good; echo "$wrong" >> site/.env
+            if try three; then echo "::error::a deploy went on without a copy"; exit 1; fi
+            [ ! -e "$HOME/dot-analytics-deploy-three.main.sql.gz" ]; cp site.good site/.env
+          done
+          echo "NO COPY, NO DEPLOY"
           sql -e "drop database dotanalytics; create database dotanalytics; drop database dotanalytics_intel; create database dotanalytics_intel"
           source maria
           if php artisan migrate:status >/dev/null 2>&1; then echo "::error::the database was not lost"; exit 1; fi

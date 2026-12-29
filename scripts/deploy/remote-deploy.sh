@@ -41,7 +41,7 @@ DBDRIVER="$(envval DB_CONNECTION)"
 case "${DBDRIVER:-}" in
   sqlite) echo "== Database: sqlite. Consistent copies of the SQLite files are taken once maintenance mode starts (below)." ;;
   mysql|mariadb) echo "== Database: ${DBDRIVER}. A whole, checked copy is taken once maintenance mode starts (below)." ;;
-  *) echo "== Database: ${DBDRIVER:-unset}. It is NOT inside the rollback copy: confirm a database backup exists before migrations run." ;;
+  *) echo "::error::Database: ${DBDRIVER:-unset}. This deploy cannot copy that kind, so it stops here; nothing was changed."; exit 1 ;;
 esac
 
 # ---- SQLite files: the main database (DB_DATABASE) and the public intelligence store (INTEL_DB_DATABASE)
@@ -49,6 +49,10 @@ MAIN_DB=""
 if [ "${DBDRIVER:-}" = "sqlite" ]; then MAIN_DB="$(envval DB_DATABASE)"; MAIN_DB="${MAIN_DB:-database/database.sqlite}"; fi
 INTEL_DB=""
 INTEL_DRIVER="$(envval INTEL_DB_DRIVER)"
+case "${INTEL_DRIVER:-sqlite}" in
+  sqlite|mysql|mariadb) ;;
+  *) echo "::error::Library database: $INTEL_DRIVER. This deploy cannot copy that kind, so it stops here; nothing was changed."; exit 1 ;;
+esac
 if [ "${INTEL_DRIVER:-sqlite}" = "sqlite" ]; then INTEL_DB="$(envval INTEL_DB_DATABASE)"; INTEL_DB="${INTEL_DB:-storage/intelligence/intelligence.sqlite}"; fi
 case "$MAIN_DB" in ""|/*) ;; *) MAIN_DB="$DEPLOY_PATH/$MAIN_DB" ;; esac
 case "$INTEL_DB" in ""|/*) ;; *) INTEL_DB="$DEPLOY_PATH/$INTEL_DB" ;; esac

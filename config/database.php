@@ -70,7 +70,10 @@ return [
             'timezone' => '+00:00',
             'isolation_level' => 'READ COMMITTED',
             'engine' => 'InnoDB',
-            'options' => env('INTEL_DB_DRIVER', 'sqlite') !== 'sqlite' && extension_loaded('pdo_mysql') ? [Mysql::ATTR_FOUND_ROWS => true] : [],
+            'options' => env('INTEL_DB_DRIVER', 'sqlite') !== 'sqlite' && extension_loaded('pdo_mysql') ? [
+                Mysql::ATTR_FOUND_ROWS => true,
+                Mysql::ATTR_INIT_COMMAND => 'set session innodb_lock_wait_timeout = '.max(1, (int) env('DB_LOCK_WAIT', 10)),
+            ] : [],
         ],
 
         'mysql' => [
@@ -96,6 +99,8 @@ return [
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
                 // An update answers how many rows it found, as on SQLite, not how many it made different.
                 Mysql::ATTR_FOUND_ROWS => true,
+                // A change waits this many seconds for its turn, then gives up. MariaDB's own 50 would hold a web worker.
+                Mysql::ATTR_INIT_COMMAND => 'set session innodb_lock_wait_timeout = '.max(1, (int) env('DB_LOCK_WAIT', 10)),
             ]) : [],
         ],
 
@@ -122,6 +127,8 @@ return [
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
                 // An update answers how many rows it found, as on SQLite, not how many it made different.
                 Mysql::ATTR_FOUND_ROWS => true,
+                // A change waits this many seconds for its turn, then gives up. MariaDB's own 50 would hold a web worker.
+                Mysql::ATTR_INIT_COMMAND => 'set session innodb_lock_wait_timeout = '.max(1, (int) env('DB_LOCK_WAIT', 10)),
             ]) : [],
         ],
 

@@ -126,7 +126,7 @@ app(ReferenceData::class)->install();
 $day = now()->toDateString();
 
 for ($round = 1; $round <= 3; $round++) {
-    $owner = User::factory()->create();
+    $owner = User::factory()->create(['email' => 'race-'.$uuid().'@example.test']);
     $team = Team::forceCreate(['user_id' => $owner->id, 'name' => 'Race', 'personal_team' => false, 'infodot_team_uuid' => $uuid()]);
     $owner->forceFill(['current_team_id' => $team->id])->save();
     $ids = ['team' => $team->id];
@@ -135,7 +135,7 @@ for ($round = 1; $round <= 3; $round++) {
     $found = DB::table('users')->where('email', "new{$team->id}@example.test")->count();
     $say('one new person signs in on six screens', $round, $found === 1, $said, "{$found} account");
 
-    $people = array_map(fn () => User::factory()->create()->id, range(0, 5));
+    $people = array_map(fn () => User::factory()->create(['email' => 'race-'.$uuid().'@example.test'])->id, range(0, 5));
     $said = six('company', $ids + ['people' => $people, 'uuid' => $new = $uuid()]);
     $made = DB::table('teams')->where('infodot_team_uuid', $new)->get();
     $found = $made->count() === 1 ? 1 + DB::table('team_user')->where('team_id', $made[0]->id)->count() : 0;
@@ -196,7 +196,7 @@ for ($round = 1; $round <= 3; $round++) {
     $found = $public->table('observations')->where('indicator_id', $indicator->id)->count() - $from + 100;
     $say('one source collected six times', $round, $found === 40, $said, "{$found} of 40 figures");
 
-    $admin = User::factory()->create();
+    $admin = User::factory()->create(['email' => 'race-'.$uuid().'@example.test']);
     $team->users()->attach($admin, ['role' => 'admin']);
     $said = six('leave', $ids + ['admin' => $admin->id]);
     $left = $team->fresh();
