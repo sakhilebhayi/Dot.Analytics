@@ -173,8 +173,8 @@ jobs:
       - name: The set-up can be undone and made again
         if: ${{ !cancelled() }}
         run: |
-          docker exec mariadb mariadb -h127.0.0.1 -uroot -e "create database if not exists undo; create database if not exists undo_intel"
-          source maria; export DB_DATABASE=undo INTEL_DB_DATABASE=undo_intel
+          docker exec mariadb mariadb -h127.0.0.1 -uroot -e "create database if not exists again; create database if not exists again_intel"
+          source maria; export DB_DATABASE=again INTEL_DB_DATABASE=again_intel
           php artisan migrate --force > /dev/null && php artisan migrate:reset --force && php artisan migrate --force > /dev/null && echo "UNDONE AND MADE AGAIN"
       - name: Back up, lose everything, restore, and compare every table
         if: ${{ !cancelled() }}
