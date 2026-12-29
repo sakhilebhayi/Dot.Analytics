@@ -86,6 +86,17 @@ class User extends Authenticatable
     ];
 
     /**
+     * The person with exactly this address, capitals aside. Compared once more here, because MariaDB takes "jose@" and "josé@" for the same
+     * address, and they are two people.
+     */
+    public static function whoHasTheAddress(string $email): ?self
+    {
+        $email = mb_strtolower(trim($email));
+
+        return self::query()->whereRaw('lower(email) = ?', [$email])->get()->first(fn (self $user): bool => mb_strtolower($user->email) === $email);
+    }
+
+    /**
      * May work inside the team's intelligence layer without managing it: the owner
      * and any member whose role carries the `create` permission (admin, editor).
      * The read-only `viewer` never does. Decided from the team role alone, like

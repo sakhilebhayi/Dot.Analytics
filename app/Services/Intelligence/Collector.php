@@ -60,7 +60,9 @@ class Collector
         $title = $this->clean($title);
         $canonical = $this->canonical($url);
 
-        if ($title === '' || $canonical === null || $publishedAt === null || $publishedAt->gt(now()->addDay())) {
+        if ($title === '' || $canonical === null || $publishedAt === null || $publishedAt->gt(now()->addDay())
+            // An address that would have to be cut leads nowhere, and a feed without a date sends 1970.
+            || strlen($canonical) > 1000 || $publishedAt->year < 1971) {
             $this->counts['rejected']++;
 
             return null;
@@ -88,7 +90,7 @@ class Collector
             'url' => $canonical,
             'url_hash' => $urlHash,
             'title_hash' => $titleHash,
-            'external_id' => $externalId,
+            'external_id' => $externalId !== null && mb_strlen($externalId) > 255 ? hash('sha256', $externalId) : $externalId,
             'published_at' => $publishedAt,
             'collected_at' => now(),
             'duplicate_of' => $original,
@@ -102,7 +104,14 @@ class Collector
     public function flush(): void
     {
         foreach (array_chunk($this->buffer, self::BATCH) as $batch) {
-            DB::connection(config('intelligence.connection'))->transaction(fn () => $this->store($batch));
+            $counts = $this->counts;
+
+            DB::connection(config('intelligence.connection'))->transaction(function () use ($batch, $counts) {
+                $this->counts = $counts; // a second try counts from the start
+                // Two collections of one source take turns, so neither stores a figure the other is just storing.
+                Source::whereKey($this->source->id)->lockForUpdate()->value('id');
+                $this->store($batch);
+            }, 5);
         }
 
         $this->buffer = [];

@@ -1,0 +1,212 @@
+name: MariaDB rehearsal
+
+# Runs the whole test suite on MariaDB, and rehearses moving the data from SQLite to MariaDB. Nothing here touches the live site: the database is
+# made for the run, filled with made-up data and thrown away. Production still runs on SQLite.
+#
+# The database starts with the live server's version and defaults (latin1 text, not strict), so that a setting the application forgets to make
+# shows up here first. The live server runs on UTC; this one runs on London time on purpose, so that times cannot depend on that.
+on:
+  pull_request:
+    branches: [main, feature/ecosystem-sso]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DB_HOST: 127.0.0.1
+  DB_PORT: '3306'
+  DB_USERNAME: root
+  DB_PASSWORD: ''
+
+jobs:
+  tests:
+    name: PHP tests on MariaDB 11.4 (${{ matrix.part }} of 2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+          extensions: mbstring, intl, sqlite3, pdo_sqlite, pdo_mysql, bcmath, gd, zip, xml, fileinfo, curl, exif, sodium
+      - name: Start MariaDB with the live server's defaults
+        run: |
+          docker run -d --name mariadb -p 3306:3306 -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 -e MARIADB_ROOT_HOST=% -e TZ=Europe/London mariadb:11.4 \
+            --character-set-server=latin1 --collation-server=latin1_swedish_ci --sql-mode=NO_ENGINE_SUBSTITUTION --innodb-buffer-pool-size=478M
+          for _ in $(seq 1 60); do docker exec mariadb mariadb -h127.0.0.1 -uroot -e 'select 1' >/dev/null 2>&1 && break; sleep 1; done
+          docker exec mariadb mariadb -h127.0.0.1 -uroot -e "select version(), @@time_zone, @@system_time_zone, @@sql_mode, @@character_set_server; create database testing"
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build the pages
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+      # phpunit.xml names SQLite for both stores. This makes a second file that differs only in the database.
+      - name: Tests
+        run: |
+          sed -e 's|name="DB_CONNECTION" value="sqlite"|name="DB_CONNECTION" value="mysql"|' -e 's|name="DB_DATABASE" value=":memory:"|name="DB_DATABASE" value="testing"|' -e 's|name="INTEL_CONNECTION" value="sqlite"|name="INTEL_CONNECTION" value="mysql"|' phpunit.xml > phpunit.mariadb.xml
+          [ "$(diff phpunit.xml phpunit.mariadb.xml | grep -c '^>')" = 3 ]
+          # Every test file belongs to exactly one part: every second file of the sorted list.
+          mapfile -t FILES < <(find tests/Unit tests/Feature packages/*/tests -name '*Test.php' | LC_ALL=C sort | awk 'NR % 2 == ${{ matrix.part }} - 1')
+          echo "${#FILES[@]} files"
+          PAO_DISABLE=1 php -d memory_limit=-1 vendor/bin/phpunit --configuration=phpunit.mariadb.xml --colors=never "${FILES[@]}"
+          # A suite that quietly ran on SQLite would leave this database empty.
+          MADE=$(docker exec mariadb mariadb -h127.0.0.1 -uroot -N -e "select count(*) from information_schema.tables where table_schema = 'testing'"); echo "$MADE tables made in MariaDB"; [ "$MADE" -ge 55 ]
+
+  # This platform has two databases: its own, and the public library's ("intel"). Both are moved, compared, backed up and restored.
+  move:
+    name: Move SQLite data to MariaDB and compare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/database/database.sqlite
+      INTEL_DB_DATABASE: ${{ github.workspace }}/database/intel.sqlite
+      CACHE_STORE: array
+      QUEUE_CONNECTION: 'null'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+          extensions: mbstring, intl, sqlite3, pdo_sqlite, pdo_mysql, bcmath, gd, zip, xml, fileinfo, curl, exif, sodium
+      - name: Start MariaDB with the live server's defaults
+        run: |
+          docker run -d --name mariadb -p 3306:3306 -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 -e MARIADB_ROOT_HOST=% -e TZ=Europe/London mariadb:11.4 \
+            --character-set-server=latin1 --collation-server=latin1_swedish_ci --sql-mode=NO_ENGINE_SUBSTITUTION --innodb-buffer-pool-size=478M
+          for _ in $(seq 1 60); do docker exec mariadb mariadb -h127.0.0.1 -uroot -e 'select 1' >/dev/null 2>&1 && break; sleep 1; done
+          docker exec mariadb mariadb -h127.0.0.1 -uroot -e "create database dotanalytics; create database dotanalytics_intel"
+      # The runner's own tool is Oracle's and cannot read MariaDB. The live server has mariadb-dump 11.4, so the backup is made with that here too.
+      - name: The live server's dump tool
+        run: |
+          printf '#!/bin/sh\nexec docker run --rm --network host -v /home:/home -v /tmp:/tmp mariadb:11.4 mariadb-dump "$@"\n' | sudo tee /usr/local/bin/mariadb-dump
+          sudo chmod 755 /usr/local/bin/mariadb-dump
+          mariadb-dump --version
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      # Later steps say `source maria` to work in MariaDB instead of SQLite.
+      - name: Two SQLite databases with demonstration data
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          echo 'export DB_CONNECTION=mysql INTEL_DB_DRIVER=mysql DB_DATABASE=dotanalytics INTEL_DB_DATABASE=dotanalytics_intel' > maria
+          touch "$DB_DATABASE" "$INTEL_DB_DATABASE"
+          php artisan migrate --force > /dev/null
+          php artisan db:seed --force > /dev/null
+          APP_ENV=testing php tests/fixtures/analytics-race.php > /dev/null || true   # the script's own people, companies, figures and visits
+          # Letters outside latin1, a time that British summer time skips, and an hour it repeats.
+          php -r '$d = new PDO("sqlite:".getenv("DB_DATABASE")); $d->exec("update users set name = \x27Zoë Đặng 名前 😀\x27, created_at = \x272026-03-29 01:30:00\x27, updated_at = \x272026-10-25 01:30:00\x27 where id = (select min(id) from users)");'
+          for f in "$DB_DATABASE" "$INTEL_DB_DATABASE"; do php tests/fixtures/fill-empty-tables.php "$f"; php -r '(new PDO("sqlite:".$argv[1]))->query("pragma wal_checkpoint(truncate)")->fetchAll();' "$f"; done
+          sha256sum "$DB_DATABASE" "$INTEL_DB_DATABASE" | tee before.sum
+      - name: The same tables in MariaDB
+        run: source maria; php artisan migrate --force
+      # Table and column names only. scripts/database/check-sqlite-fits.php compares a SQLite database with this list.
+      - name: The rules of the tables, as MariaDB made them
+        run: |
+          for pair in "dotanalytics $DB_DATABASE" "dotanalytics_intel $INTEL_DB_DATABASE"; do set -- $pair
+            docker exec mariadb mariadb -h127.0.0.1 -uroot -N -B -e "
+              select 'RULE', 'column', table_name, column_name, column_type, is_nullable, ifnull(collation_name, '') from information_schema.columns where table_schema = '$1' order by table_name, ordinal_position;
+              select 'RULE', 'json', table_name, constraint_name from information_schema.check_constraints where constraint_schema = '$1' and check_clause like 'json_valid%';
+              select 'RULE', 'unique', table_name, index_name, group_concat(column_name order by seq_in_index) from information_schema.statistics where table_schema = '$1' and non_unique = 0 group by table_name, index_name;" | tee "rules-$1.tsv"
+            php scripts/database/check-sqlite-fits.php "$2" < "rules-$1.tsv"
+          done
+      - name: Copy and compare
+        run: |
+          MAIN="$DB_DATABASE" INTEL="$INTEL_DB_DATABASE"
+          time SOURCE="$MAIN" DB_DATABASE=dotanalytics php scripts/database/copy-sqlite-to-mariadb.php
+          time SOURCE="$INTEL" DB_DATABASE=dotanalytics_intel php scripts/database/copy-sqlite-to-mariadb.php
+          sha256sum -c before.sum
+      - name: The comparison notices a changed row, and a second copy is refused
+        run: |
+          MAIN="$DB_DATABASE" INTEL="$INTEL_DB_DATABASE"
+          docker exec mariadb mariadb -h127.0.0.1 -uroot -e "update dotanalytics.users set name = concat(name, '.') order by id limit 1; update dotanalytics_intel.observations set value = value + 1 order by id limit 1"
+          for pair in "dotanalytics $MAIN" "dotanalytics_intel $INTEL"; do set -- $pair
+            if SOURCE="$2" DB_DATABASE="$1" php scripts/database/copy-sqlite-to-mariadb.php --verify; then echo "::error::a changed row was not noticed"; exit 1; fi
+            if SOURCE="$2" DB_DATABASE="$1" php scripts/database/copy-sqlite-to-mariadb.php; then echo "::error::copied over existing rows"; exit 1; fi
+          done
+          docker exec mariadb mariadb -h127.0.0.1 -uroot -e "update dotanalytics.users set name = left(name, char_length(name) - 1) order by id limit 1; update dotanalytics_intel.observations set value = value - 1 order by id limit 1"
+      - name: The application reads what was moved
+        run: |
+          read_it() { php artisan tinker --execute 'use App\Models\User; $u = User::orderBy("id")->first(); echo json_encode([User::count(), $u->name, (string) $u->created_at, (string) $u->updated_at, App\Models\ComputedMetric::withoutGlobalScopes()->orderBy("id")->get()->toArray(), App\Models\CrossPlatformInsight::withoutGlobalScopes()->orderBy("id")->get()->toArray(), App\Models\Intelligence\Observation::orderBy("id")->get()->toArray(), App\Models\Intelligence\Item::orderBy("id")->get()->toArray()]);'; }
+          A="$(read_it)"; source maria; B="$(read_it)"
+          echo "SQLite:  ${#A} letters, ${A:0:250}"; echo "MariaDB: ${#B} letters, ${B:0:250}"; [ "$A" = "$B" ] && [[ "$B" == *2026-03-29* ]]
+          docker exec mariadb mariadb -h127.0.0.1 -uroot -N -e "select table_schema, table_name, engine, table_collation from information_schema.tables where table_schema like 'dotanalytics%' and (engine <> 'InnoDB' or table_collation <> 'utf8mb4_unicode_ci')" | tee odd.txt
+          [ ! -s odd.txt ]
+      - name: Six people do the same thing at once
+        if: ${{ !cancelled() }}
+        run: source maria; APP_ENV=testing php tests/fixtures/analytics-race.php
+      - name: The same on SQLite, where the site is today
+        if: ${{ !cancelled() }}
+        run: |
+          export DB_DATABASE="$PWD/database/race.sqlite" INTEL_DB_DATABASE="$PWD/database/race-intel.sqlite"; touch "$DB_DATABASE" "$INTEL_DB_DATABASE"
+          php artisan migrate --force > /dev/null && APP_ENV=testing php tests/fixtures/analytics-race.php
+      # The library's database is 24 MB on the live site; this makes it larger than that.
+      - name: More figures than the live site has
+        if: ${{ !cancelled() }}
+        run: |
+          docker exec mariadb mariadb -h127.0.0.1 -uroot -e "create database if not exists big; create database if not exists big_intel"
+          cp "$INTEL_DB_DATABASE" big.sqlite
+          php -r '$d = new PDO("sqlite:big.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); $i = (int) $d->query("select min(id) from indicators")->fetchColumn(); $s = (int) $d->query("select min(id) from sources")->fetchColumn(); $row = $d->query("select * from observations limit 1")->fetch(PDO::FETCH_ASSOC); unset($row["id"]); $places = $d->query("select id from geographies")->fetchAll(PDO::FETCH_COLUMN); $q = $d->prepare("insert or ignore into observations (".implode(",", array_keys($row)).") values (:".implode(",:", array_keys($row)).")"); $d->beginTransaction(); foreach ($places as $p) { for ($n = 0; $n < 4000; $n++) { $q->execute(["indicator_id" => $i, "geography_id" => $p, "period" => gmdate("Y-m-d", 1700000000 - $n * 86400), "value" => $n * 1.25] + $row); } } $d->commit(); echo $d->query("select count(*) from observations")->fetchColumn(), " figures\n";'
+          ls -la big.sqlite
+          ( source maria; export DB_DATABASE=big INTEL_DB_DATABASE=big_intel; php artisan migrate --force > /dev/null )
+          time SOURCE="$PWD/big.sqlite" DB_DATABASE=big_intel php scripts/database/copy-sqlite-to-mariadb.php | tail -3
+          cat > ask.php <<'Q'
+          $t = microtime(true); $n = App\Models\Intelligence\Observation::where('indicator_id', App\Models\Intelligence\Indicator::min('id'))->where('geography_id', App\Models\Intelligence\Geography::max('id'))->orderByDesc('period')->limit(400)->get()->count(); echo config('database.connections.intel.driver'), ": {$n} figures of one place in ", round((microtime(true) - $t) * 1000), " ms\n";
+          Q
+          ( source maria; export INTEL_DB_DATABASE=big_intel; php artisan tinker --execute "$(cat ask.php)" )
+          INTEL_DB_DATABASE="$PWD/big.sqlite" php artisan tinker --execute "$(cat ask.php)"
+      - name: The set-up can be undone and made again
+        if: ${{ !cancelled() }}
+        run: |
+          docker exec mariadb mariadb -h127.0.0.1 -uroot -e "create database if not exists undo; create database if not exists undo_intel"
+          source maria; export DB_DATABASE=undo INTEL_DB_DATABASE=undo_intel
+          php artisan migrate --force > /dev/null && php artisan migrate:reset --force && php artisan migrate --force > /dev/null && echo "UNDONE AND MADE AGAIN"
+      - name: Back up, lose everything, restore, and compare every table
+        if: ${{ !cancelled() }}
+        run: |
+          sql() { docker exec -i mariadb mariadb -h127.0.0.1 -uroot --default-character-set=utf8mb4 "$@"; }
+          sums() { for d in dotanalytics dotanalytics_intel; do for t in $(sql -N -e "select table_name from information_schema.tables where table_schema = '$d' order by 1"); do sql -N "$d" -e "checksum table \`$t\`"; done; done; }
+          keys() { sql -N -e "select constraint_schema, count(*) from information_schema.referential_constraints where constraint_schema like 'dotanalytics%' group by 1"; }
+          sums > before.txt; keys > keys-before.txt
+          [ "$(wc -l < before.txt)" -ge 55 ]
+          # The deploy's own function, taken out of the deploy script, with the settings where the live site keeps them: in .env.
+          printf 'DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_USERNAME=root\nDB_PASSWORD=\nDB_DATABASE=dotanalytics\nINTEL_DB_DRIVER=mysql\nINTEL_DB_DATABASE=dotanalytics_intel\n' > site.env
+          mkdir -p site && cp .env site/.env && cat site.env >> site/.env
+          { grep -E '^(tilde|envval)\(\)' scripts/deploy/remote-deploy.sh; sed -n '/^mariadb_copy() {/,/^}/p' scripts/deploy/remote-deploy.sh; } > copy.sh
+          cat > try.sh <<'Q'
+          set -euo pipefail
+          . "$TOP/copy.sh"; cd "$TOP/site"
+          DEPLOY_PATH="$PWD" MODE=deploy STAMP="$1" PHP=php DB_COPIES="" SHA="$(git rev-parse HEAD)" DBDRIVER=mysql INTEL_DRIVER=mysql
+          mariadb_copy main; mariadb_copy intel; echo "copies:$DB_COPIES"
+          Q
+          try() { env -u DB_CONNECTION -u DB_DATABASE -u INTEL_DB_DATABASE -u DB_HOST -u DB_PORT -u DB_USERNAME -u DB_PASSWORD TOP="$PWD" bash try.sh "$1"; }
+          try one
+          ls -la "$HOME"/dot-analytics-deploy-one.*; [ "$(stat -c %a "$HOME/dot-analytics-deploy-one.main.sql.gz")" = 600 ]
+          sed -i 's/^INTEL_DB_DATABASE=dotanalytics_intel/INTEL_DB_DATABASE=nowhere/' site/.env
+          if try two; then echo "::error::a failed copy said it succeeded"; exit 1; fi
+          [ ! -e "$HOME/dot-analytics-deploy-two.intel.sql.gz" ]
+          sql -e "drop database dotanalytics; create database dotanalytics; drop database dotanalytics_intel; create database dotanalytics_intel"
+          source maria
+          if php artisan migrate:status >/dev/null 2>&1; then echo "::error::the database was not lost"; exit 1; fi
+          gunzip -c "$HOME/dot-analytics-deploy-one.main.sql.gz" | sql dotanalytics
+          gunzip -c "$HOME/dot-analytics-deploy-one.intel.sql.gz" | sql dotanalytics_intel
+          sums > after.txt; keys > keys-after.txt
+          diff before.txt after.txt && diff keys-before.txt keys-after.txt
+          echo "RESTORED: $(wc -l < after.txt) tables the same, references: $(tr '\n' ' ' < keys-after.txt)"
+          php artisan migrate:status --pending
+          php artisan tinker --execute 'echo "The application reads ", App\Models\User::count(), " people and ", App\Models\Intelligence\Observation::count(), " figures", PHP_EOL;'

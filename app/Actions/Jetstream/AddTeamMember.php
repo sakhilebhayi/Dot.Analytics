@@ -86,6 +86,6 @@ class AddTeamMember implements AddsTeamMembers
      */
     private function userByEmail(string $email): ?User
     {
-        return User::whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first();
+        return User::whoHasTheAddress($email);
     }
 }

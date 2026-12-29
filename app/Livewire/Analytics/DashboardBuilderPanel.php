@@ -7,6 +7,7 @@ use App\Models\DashboardWidget;
 use App\Services\Metrics\MetricCatalogue;
 use App\Services\Metrics\MetricReader;
 use App\Support\DashboardPresets;
+use App\Support\TakeTurns;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -194,30 +195,35 @@ class DashboardBuilderPanel extends Component
         }
 
         $team = Auth::user()->currentTeam;
-        $title = $preset['name'];
-        for ($n = 2; AnalyticsDashboard::where('title', $title)->exists(); $n++) {
-            $title = $preset['name'].' '.$n;
-        }
+        // One new dashboard at a time in a company, so exactly one is the first and its name is its own.
+        $dashboard = TakeTurns::on($team, function () use ($team, $preset, $widgets) {
+            $title = $preset['name'];
+            for ($n = 2; AnalyticsDashboard::where('title', $title)->exists(); $n++) {
+                $title = $preset['name'].' '.$n;
+            }
 
-        $dashboard = AnalyticsDashboard::create([
-            'team_id' => $team->id,
-            'user_id' => Auth::id(),
-            'title' => $title,
-            'is_default' => ! AnalyticsDashboard::exists(),
-        ]);
-
-        foreach ($widgets as $position => $widget) {
-            DashboardWidget::create([
-                'analytics_dashboard_id' => $dashboard->id,
-                'widget_type' => $widget['type'],
-                'title' => $this->labelFor($widget['metric']),
-                'col' => ($position % 3) * 4,
-                'row' => intdiv($position, 3),
-                'width' => $widget['type'] === 'trend' ? 8 : 4,
-                'height' => 2,
-                'config' => ['metric_key' => $widget['metric']],
+            $dashboard = AnalyticsDashboard::create([
+                'team_id' => $team->id,
+                'user_id' => Auth::id(),
+                'title' => $title,
+                'is_default' => ! AnalyticsDashboard::exists(),
             ]);
-        }
+
+            foreach ($widgets as $position => $widget) {
+                DashboardWidget::create([
+                    'analytics_dashboard_id' => $dashboard->id,
+                    'widget_type' => $widget['type'],
+                    'title' => $this->labelFor($widget['metric']),
+                    'col' => ($position % 3) * 4,
+                    'row' => intdiv($position, 3),
+                    'width' => $widget['type'] === 'trend' ? 8 : 4,
+                    'height' => 2,
+                    'config' => ['metric_key' => $widget['metric']],
+                ]);
+            }
+
+            return $dashboard;
+        });
 
         $this->activeDashboardId = $dashboard->id;
         $this->reset(['showNewDashboard', 'showPresets']);
@@ -232,14 +238,12 @@ class DashboardBuilderPanel extends Component
         $this->validateOnly('newDashboardTitle');
 
         $team = Auth::user()->currentTeam;
-        $isFirst = ! AnalyticsDashboard::exists();
-
-        $dashboard = AnalyticsDashboard::create([
+        $dashboard = TakeTurns::on($team, fn () => AnalyticsDashboard::create([
             'team_id' => $team->id,
             'user_id' => Auth::id(),
             'title' => $this->newDashboardTitle,
-            'is_default' => $isFirst,
-        ]);
+            'is_default' => ! AnalyticsDashboard::exists(),
+        ]));
 
         $this->activeDashboardId = $dashboard->id;
         $this->reset(['newDashboardTitle', 'showNewDashboard']);
@@ -256,8 +260,10 @@ class DashboardBuilderPanel extends Component
     {
         Gate::authorize('edit-dashboards');
 
-        AnalyticsDashboard::query()->update(['is_default' => false]);
-        AnalyticsDashboard::where('id', $id)->update(['is_default' => true]);
+        TakeTurns::on(Auth::user()->currentTeam, function () use ($id) {
+            AnalyticsDashboard::query()->update(['is_default' => false]);
+            AnalyticsDashboard::where('id', $id)->update(['is_default' => true]);
+        });
         unset($this->dashboards);
     }
 
