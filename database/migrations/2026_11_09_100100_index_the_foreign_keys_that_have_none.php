@@ -29,7 +29,8 @@ return new class extends Migration
     public function down(): void
     {
         foreach (self::INDEXES as $table => $columns) {
-            if (Schema::hasTable($table) && Schema::hasIndex($table, $columns)) {
+            // By name: MariaDB makes an index of its own for a reference, and that one stays.
+            if (Schema::hasTable($table) && Schema::hasIndex($table, $table.'_'.implode('_', $columns).'_index')) {
                 Schema::table($table, fn (Blueprint $t) => $t->dropIndex($columns));
             }
         }

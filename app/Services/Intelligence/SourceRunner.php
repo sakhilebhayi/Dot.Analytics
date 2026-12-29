@@ -60,6 +60,7 @@ class SourceRunner
 
     private function failed(Source $source, SourceRun $run, Collector $collector, string $message, ?int $status, ?int $retryAfter): void
     {
+        $message = mb_substr($message, 0, 500);
         $failures = $source->consecutive_failures + 1;
         $waitMinutes = min($source->collect_every_minutes, self::FIRST_RETRY_MINUTES * (2 ** min($failures - 1, 12)));
 

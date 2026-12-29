@@ -48,7 +48,11 @@ return new class extends Migration
     {
         if (Schema::hasTable('business_dna_profiles') && Schema::hasIndex('business_dna_profiles', self::INDEX)) {
             Schema::table('business_dna_profiles', function (Blueprint $table) {
+                // MariaDB keeps an index that a reference relies on, so there the reference steps aside for a moment.
+                $relied = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
+                $relied && $table->dropForeign(['team_id']);
                 $table->dropUnique(self::INDEX);
+                $relied && $table->foreign('team_id')->references('id')->on('teams')->cascadeOnDelete();
             });
         }
     }

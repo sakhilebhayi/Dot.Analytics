@@ -40,7 +40,8 @@ echo "== Rollback copy: $SHOW_BACKUP ($(du -h "$BACKUP" | cut -f1))  [restore: d
 DBDRIVER="$(envval DB_CONNECTION)"
 case "${DBDRIVER:-}" in
   sqlite) echo "== Database: sqlite. Consistent copies of the SQLite files are taken once maintenance mode starts (below)." ;;
-  *) echo "== Database: ${DBDRIVER:-unset}. It is NOT inside the rollback copy: confirm a database backup exists before migrations run." ;;
+  mysql|mariadb) echo "== Database: ${DBDRIVER}. A whole, checked copy is taken once maintenance mode starts (below)." ;;
+  *) echo "::error::Database: ${DBDRIVER:-unset}. This deploy cannot copy that kind, so it stops here; nothing was changed."; exit 1 ;;
 esac
 
 # ---- SQLite files: the main database (DB_DATABASE) and the public intelligence store (INTEL_DB_DATABASE)
@@ -48,6 +49,10 @@ MAIN_DB=""
 if [ "${DBDRIVER:-}" = "sqlite" ]; then MAIN_DB="$(envval DB_DATABASE)"; MAIN_DB="${MAIN_DB:-database/database.sqlite}"; fi
 INTEL_DB=""
 INTEL_DRIVER="$(envval INTEL_DB_DRIVER)"
+case "${INTEL_DRIVER:-sqlite}" in
+  sqlite|mysql|mariadb) ;;
+  *) echo "::error::Library database: $INTEL_DRIVER. This deploy cannot copy that kind, so it stops here; nothing was changed."; exit 1 ;;
+esac
 if [ "${INTEL_DRIVER:-sqlite}" = "sqlite" ]; then INTEL_DB="$(envval INTEL_DB_DATABASE)"; INTEL_DB="${INTEL_DB:-storage/intelligence/intelligence.sqlite}"; fi
 case "$MAIN_DB" in ""|/*) ;; *) MAIN_DB="$DEPLOY_PATH/$MAIN_DB" ;; esac
 case "$INTEL_DB" in ""|/*) ;; *) INTEL_DB="$DEPLOY_PATH/$INTEL_DB" ;; esac
@@ -77,11 +82,30 @@ report_journal_mode() {
   if [ "$MODE_NOW" != "wal" ]; then echo "::warning::the main SQLite database is in '${MODE_NOW:-unknown}' journal mode, not WAL. The app switches it on its next connection (DB_JOURNAL_MODE); check .env if this stays."; fi
 }
 report_journal_mode "(before the release)" || true
+# A MariaDB database is copied by the script of the release being deployed (the folder still holds the old code here). The public
+# library has its own database, on the same server and with the same user unless .env says otherwise.
+mariadb_copy() {
+  local LABEL="$1" DST TABLES NAME VALUE
+  local -a SETTINGS=()
+  DST="$HOME/dot-analytics-$MODE-$STAMP.$LABEL.sql.gz"
+  if [ "$LABEL" = intel ]; then
+    SETTINGS=("DB_CONNECTION=$INTEL_DRIVER" "DB_DATABASE=$(envval INTEL_DB_DATABASE)")
+    for NAME in HOST PORT USERNAME PASSWORD; do VALUE="$(envval "INTEL_DB_$NAME")"; [ -z "$VALUE" ] || SETTINGS+=("DB_$NAME=$VALUE"); done
+  fi
+  if ! TABLES="$( umask 077; git show "$SHA:scripts/deploy/mariadb-copy.php" | env ${SETTINGS[@]+"${SETTINGS[@]}"} DEPLOY_PATH="$DEPLOY_PATH" OUT="$DST" $PHP )"; then
+    rm -f "$DST"; echo "::error::MariaDB copy ($LABEL): the backup failed."; return 1
+  fi
+  ls -1t "$HOME"/dot-analytics-*."$LABEL".sql.gz 2> /dev/null | tail -n +4 | xargs -r rm -f
+  DB_COPIES="$DB_COPIES $(tilde "$DST")"
+  echo "== MariaDB copy ($LABEL): $(tilde "$DST") ($(du -h "$DST" | cut -f1)), $TABLES tables, read back to the end  [restore: gunzip -c <copy> | mariadb <database>]"
+}
 # Taken right after `artisan down`, before any code, dependency or migration changes. Each copy must pass
 # PRAGMA integrity_check; a failure stops the deploy with the site DOWN and the copy named in the log.
 DB_COPIES=""
 snapshot_databases() {
   local PAIR LABEL SRC DST RESULT
+  case "${DBDRIVER:-}" in mysql|mariadb) mariadb_copy main || return 1 ;; esac
+  case "${INTEL_DRIVER:-sqlite}" in mysql|mariadb) mariadb_copy intel || return 1 ;; esac
   for PAIR in "main:$MAIN_DB" "intel:$INTEL_DB"; do
     LABEL="${PAIR%%:*}"; SRC="${PAIR#*:}"
     [ -n "$SRC" ] || continue

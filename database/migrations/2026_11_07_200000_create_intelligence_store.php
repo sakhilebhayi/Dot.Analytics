@@ -133,7 +133,7 @@ return new class extends Migration
             $table->timestamp('revised_at');
         });
 
-        $schema->create('items', function (Blueprint $table) {
+        $schema->create('items', function (Blueprint $table) use ($schema) {
             $table->id();
             $table->uuid('uuid')->unique();
             $table->foreignId('source_id')->constrained()->cascadeOnDelete();
@@ -143,7 +143,12 @@ return new class extends Migration
             $table->string('url', 1000);
             $table->char('url_hash', 64)->unique();
             $table->char('title_hash', 64)->index();
-            $table->string('external_id')->nullable();
+            $external = $table->string('external_id')->nullable();
+
+            if (in_array($schema->getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                $external->collation('utf8mb4_bin'); // a publisher's own number is compared letter for letter, as on SQLite
+            }
+
             $table->timestamp('published_at')->index();
             $table->timestamp('collected_at');
             $table->foreignId('duplicate_of')->nullable()->constrained('items')->nullOnDelete();

@@ -52,10 +52,10 @@ return [
         'intel' => [
             'driver' => env('INTEL_DB_DRIVER', 'sqlite'),
             'database' => env('INTEL_DB_DATABASE', storage_path('intelligence/intelligence.sqlite')),
-            'host' => env('INTEL_DB_HOST', '127.0.0.1'),
-            'port' => env('INTEL_DB_PORT', '3306'),
-            'username' => env('INTEL_DB_USERNAME'),
-            'password' => env('INTEL_DB_PASSWORD'),
+            'host' => env('INTEL_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('INTEL_DB_PORT', env('DB_PORT', '3306')),
+            'username' => env('INTEL_DB_USERNAME', env('DB_USERNAME')),
+            'password' => env('INTEL_DB_PASSWORD', env('DB_PASSWORD')),
             'charset' => 'utf8mb4',
             'collation' => 'utf8mb4_unicode_ci',
             'prefix' => '',
@@ -64,6 +64,16 @@ return [
             'journal_mode' => 'wal',
             'synchronous' => 'normal',
             'transaction_mode' => 'IMMEDIATE',
+            // The rest is for MariaDB only, the same as the main connection below.
+            'prefix_indexes' => true,
+            'strict' => true,
+            'timezone' => '+00:00',
+            'isolation_level' => 'READ COMMITTED',
+            'engine' => 'InnoDB',
+            'options' => env('INTEL_DB_DRIVER', 'sqlite') !== 'sqlite' && extension_loaded('pdo_mysql') ? [
+                Mysql::ATTR_FOUND_ROWS => true,
+                Mysql::ATTR_INIT_COMMAND => 'set session innodb_lock_wait_timeout = '.max(1, (int) env('DB_LOCK_WAIT', 10)),
+            ] : [],
         ],
 
         'mysql' => [
@@ -80,9 +90,17 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            // The application keeps every time in UTC, whatever clock the server keeps.
+            'timezone' => '+00:00',
+            // Each read sees what is saved by then, also after waiting for a turn (App\Support\TakeTurns).
+            'isolation_level' => 'READ COMMITTED',
+            'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // An update answers how many rows it found, as on SQLite, not how many it made different.
+                Mysql::ATTR_FOUND_ROWS => true,
+                // A change waits this many seconds for its turn, then gives up. MariaDB's own 50 would hold a web worker.
+                Mysql::ATTR_INIT_COMMAND => 'set session innodb_lock_wait_timeout = '.max(1, (int) env('DB_LOCK_WAIT', 10)),
             ]) : [],
         ],
 
@@ -100,9 +118,17 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            // The application keeps every time in UTC, whatever clock the server keeps.
+            'timezone' => '+00:00',
+            // Each read sees what is saved by then, also after waiting for a turn (App\Support\TakeTurns).
+            'isolation_level' => 'READ COMMITTED',
+            'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // An update answers how many rows it found, as on SQLite, not how many it made different.
+                Mysql::ATTR_FOUND_ROWS => true,
+                // A change waits this many seconds for its turn, then gives up. MariaDB's own 50 would hold a web worker.
+                Mysql::ATTR_INIT_COMMAND => 'set session innodb_lock_wait_timeout = '.max(1, (int) env('DB_LOCK_WAIT', 10)),
             ]) : [],
         ],
 

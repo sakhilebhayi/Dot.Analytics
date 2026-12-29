@@ -19,7 +19,7 @@ class GrantPlatformOperatorCommand extends Command
 
     public function handle(): int
     {
-        $user = User::where('email', $this->argument('email'))->first();
+        $user = User::whoHasTheAddress((string) $this->argument('email'));
 
         if (! $user) {
             $this->error('No user with that email.');

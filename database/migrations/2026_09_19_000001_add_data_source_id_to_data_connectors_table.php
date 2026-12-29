@@ -15,6 +15,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasTable('data_connectors')) {
+            return; // removed for good by 2026_11_07_100000_remove_unreachable_features
+        }
+
         Schema::table('data_connectors', function (Blueprint $table) {
             $table->dropConstrainedForeignId('data_source_id');
         });

@@ -87,7 +87,8 @@ return new class extends Migration
             $table->string('period'); // daily, weekly, monthly
             $table->date('period_date');
             $table->timestamps();
-            $table->unique(['team_id', 'metric_definition_id', 'period', 'period_date']);
+            // Named by hand: MariaDB allows 64 letters and Laravel's own name has 71.
+            $table->unique(['team_id', 'metric_definition_id', 'period', 'period_date'], 'computed_metrics_one_per_period');
         });
 
         Schema::create('analytics_alerts', function (Blueprint $table) {

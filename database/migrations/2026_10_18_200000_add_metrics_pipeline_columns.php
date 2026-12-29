@@ -57,7 +57,11 @@ return new class extends Migration
         });
 
         Schema::table('analytics_snapshots', function (Blueprint $table) {
+            // MariaDB keeps an index that a reference relies on, so there the reference steps aside for a moment.
+            $relied = in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
+            $relied && $table->dropForeign(['data_source_id']);
             $table->dropUnique('analytics_snapshots_contract_identity');
+            $relied && $table->foreign('data_source_id')->references('id')->on('data_sources')->cascadeOnDelete();
             $table->dropColumn(['taken_at', 'period']);
         });
     }

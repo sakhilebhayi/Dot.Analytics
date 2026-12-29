@@ -34,7 +34,7 @@ class SetLocaleTest extends TestCase
     public function test_rejects_invalid_locale(): void
     {
         $user = User::factory()->withPersonalTeam()->create();
-        $user->currentTeam->update(['locale' => 'INVALID_INJECTION; system()']);
+        $user->currentTeam->update(['locale' => 'a;system()']);
 
         $middleware = new SetLocale;
         $called = false;

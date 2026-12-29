@@ -7,6 +7,7 @@ use App\Events\Analytics\IntelligenceEngineCompleted;
 use App\Models\CrossPlatformInsight;
 use App\Models\IntelligenceEngineRun;
 use App\Models\Team;
+use App\Support\TakeTurns;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -191,7 +192,8 @@ class CrossPlatformIntelligenceService
 
         $count = 0;
         foreach ($parsed as $candidate) {
-            $outcome = $this->persist($team, $engineKey, $run, $candidate, $context, $provenance);
+            // One at a time in a company: a run started by hand and the scheduled one can find the same thing at the same moment.
+            $outcome = TakeTurns::on($team, fn () => $this->persist($team, $engineKey, $run, $candidate, $context, $provenance));
             if (! $outcome) {
                 continue;
             }
