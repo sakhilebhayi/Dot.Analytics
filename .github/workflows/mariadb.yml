@@ -144,7 +144,9 @@ jobs:
         run: |
           read_it() { php artisan tinker --execute 'use App\Models\User; $u = User::orderBy("id")->first(); echo json_encode([User::count(), $u->name, (string) $u->created_at, (string) $u->updated_at, App\Models\ComputedMetric::withoutGlobalScopes()->orderBy("id")->get()->toArray(), App\Models\CrossPlatformInsight::withoutGlobalScopes()->orderBy("id")->get()->toArray(), App\Models\Intelligence\Observation::orderBy("id")->get()->toArray(), App\Models\Intelligence\Item::orderBy("id")->get()->toArray()]);'; }
           A="$(read_it)"; source maria; B="$(read_it)"
-          echo "SQLite:  ${#A} letters, ${A:0:250}"; echo "MariaDB: ${#B} letters, ${B:0:250}"; [ "$A" = "$B" ] && [[ "$B" == *2026-03-29* ]]
+          echo "SQLite:  ${#A} letters, ${A:0:250}"; echo "MariaDB: ${#B} letters, ${B:0:250}"
+          printf '%s' "$A" > before.json; printf '%s' "$B" > after.json; php tests/fixtures/same-answer.php before.json after.json
+          [[ "$B" == *2026-03-29* ]]
           docker exec mariadb mariadb -h127.0.0.1 -uroot -N -e "select table_schema, table_name, engine, table_collation from information_schema.tables where table_schema like 'dotanalytics%' and (engine <> 'InnoDB' or table_collation <> 'utf8mb4_unicode_ci')" | tee odd.txt
           [ ! -s odd.txt ]
       - name: Six people do the same thing at once
@@ -206,7 +208,8 @@ jobs:
           gunzip -c "$HOME/dot-analytics-deploy-one.main.sql.gz" | sql dotanalytics
           gunzip -c "$HOME/dot-analytics-deploy-one.intel.sql.gz" | sql dotanalytics_intel
           sums > after.txt; keys > keys-after.txt
-          diff before.txt after.txt && diff keys-before.txt keys-after.txt
+          diff before.txt after.txt
+          diff keys-before.txt keys-after.txt
           echo "RESTORED: $(wc -l < after.txt) tables the same, references: $(tr '\n' ' ' < keys-after.txt)"
           php artisan migrate:status --pending
           php artisan tinker --execute 'echo "The application reads ", App\Models\User::count(), " people and ", App\Models\Intelligence\Observation::count(), " figures", PHP_EOL;'
