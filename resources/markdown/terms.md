@@ -14,7 +14,7 @@ As far as the law allows, we are not liable for loss or damage that comes from r
 
 ## 1. Your account
 
-You need an account to use Dot.Analytics. You're responsible for keeping your password confidential and for everything that happens under your account and your team's connected data sources.
+You can read the public library without an account. For everything else you sign in with your InfoDot account. You're responsible for keeping your InfoDot password confidential and for everything that happens under your account and your team's connected data sources.
 
 ## 2. Ecosystem single sign-on
 
@@ -42,7 +42,7 @@ Dot.Analytics is provided "as is." Insights, alerts, and recommendations are gen
 
 ## 7. Termination
 
-You may close your account at any time. We may suspend or terminate your access if you breach these Terms, or if we reasonably believe your account poses a risk to Dot.Analytics, the Dot Ecosystem, or other users.
+You may close your account at any time. Closing it does not delete a company. We may suspend or terminate your access if you breach these Terms, or if we reasonably believe your account poses a risk to Dot.Analytics, the Dot Ecosystem, or other users.
 
 ## 8. Changes to these Terms
 

@@ -1,4 +1,4 @@
-_Last updated: 6 August 2026_
+_Last updated: 29 December 2026_
 
 This page explains the cookies Dot.Analytics actually sets. There aren't many â€” Dot.Analytics doesn't run advertising or analytics trackers on itself, so every cookie below exists to make the platform work, not to profile you or serve you ads.
 
@@ -6,9 +6,10 @@ This page explains the cookies Dot.Analytics actually sets. There aren't many â€
 
 | Cookie | Purpose | Duration |
 |---|---|---|
-| `dot-analytics-session` | Keeps you signed in and remembers your session state as you move around Dot.Analytics. Strictly necessary. | Ends when your session expires or you sign out. |
-| `XSRF-TOKEN` | A security token that protects forms and requests on Dot.Analytics from being forged by another site. Strictly necessary. | Ends when your session expires or you sign out. |
-| `remember_web_...` | Only set if you tick "Remember me" when signing in. Keeps you signed in on that browser after you close it. | Up to 5 years, or until you sign out or clear it. |
+| `dotanalytics-session` | Keeps you signed in and remembers your session state as you move around Dot.Analytics. Strictly necessary. | Two hours after your last visit to a page, or when you sign out. |
+| `XSRF-TOKEN` | A security token that protects forms and requests on Dot.Analytics from being forged by another site. Strictly necessary. | Two hours after your last visit to a page. |
+
+The public library sets no cookies.
 
 ## What we don't use
 

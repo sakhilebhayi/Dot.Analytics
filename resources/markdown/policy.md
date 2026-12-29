@@ -8,11 +8,20 @@ BluePin Media is the responsible party for the personal information Dot.Analytic
 
 ## 2. What we collect
 
-- **Account information** — your name, email address, and password (stored as a salted hash, never in plain text), via your Dot Ecosystem account.
-- **Team information** — the team you belong to and its membership, since every Dot.Analytics record is scoped to a team.
-- **Connected data sources** — when your team connects another Dot Ecosystem platform as a data source, Dot.Analytics stores connection metadata (which platform, connection status, credentials needed to pull or receive data) and the snapshots that platform pushes or that we pull from it.
-- **Derived analytics** — reports, alerts, and recommendations our intelligence engines generate from your team's connected data.
-- **Technical information** — IP address, browser and device information, and session activity, collected automatically for security and to keep you signed in.
+**If you only read the public library**
+
+- **No account and no cookies.** You can read every page without signing in, and the pages set no cookie.
+- **Visit counts.** To know how many people use the library, we combine your IP address and browser description with a random code that changes every week, and keep only the one-way result. We never store the IP address itself.
+- **Questions you type into search.** We keep the text so that we can see what the library cannot answer yet, without anything that says who asked. Email addresses, South African ID numbers and phone numbers are hidden before a question is stored.
+- **Links that lead out.** We count how often a link to another Dot platform is followed, not who followed it.
+
+**If you sign in**
+
+- **Account information:** your name and email address, from your InfoDot account. You sign in through InfoDot.
+- **Company information:** the companies you belong to and your role in each, as InfoDot reports them.
+- **Connected figures:** the counts, totals and rates your company's connected platforms send, and the reports and alerts made from them.
+- **Your library:** what you watch or save, and your email settings.
+- **Security records:** your sign-in sessions, with IP address and browser, and a log of actions that matter for security.
 
 ## 3. Why we process your information
 
@@ -26,7 +35,7 @@ We process personal information to:
 
 ## 4. AI processing
 
-Some of Dot.Analytics's intelligence engines use a large language model (Anthropic Claude) to help generate insights and recommendations from your team's connected data; where no AI provider is configured, those features produce nothing. Data sent to our AI provider is used solely to generate the specific response requested and is governed by that provider's own data-processing terms — we do not enable model training on your data.
+Some features can use a language model from Anthropic. **They are switched off.** Nothing is sent to an AI provider. We will update this policy before we switch them on, and say what is sent and to which country.
 
 ## 5. Ecosystem single sign-on
 
@@ -38,7 +47,9 @@ Dot.Analytics uses a small number of strictly necessary cookies to keep you sign
 
 ## 7. How long we keep your information
 
-We keep your account and team data for as long as your account is active. Connected-platform snapshots and the reports/alerts/recommendations derived from them are retained for as long as your team keeps that data source connected, or until your team deletes them. If you delete your account, we remove your personal account information within a reasonable period.
+We keep your account and your library until you delete them. Your company's figures belong to the company, not to one member, and are kept while the company uses Dot.Analytics.
+
+We keep visit counts, search questions and the security log only for as long as we need them to run, improve and protect the service.
 
 ## 8. How we protect your information
 
@@ -54,6 +65,11 @@ As a data subject under POPIA, you have the right to:
 - withdraw any consent you've given us, at any time, for a specific purpose;
 - ask us not to use your information for direct marketing; and
 - lodge a complaint with the Information Regulator (South Africa) at [inforegulator.org.za](https://inforegulator.org.za) if you believe we have processed your personal information unlawfully.
+
+You can also do this yourself, at any time:
+
+- Download your information: **My library, Preferences, Download my data**.
+- Delete your library data under **Preferences**, or your whole account under **Profile**. If you own a company, it goes to one of its administrators or is kept until InfoDot names a new owner.
 
 To exercise any of these rights, contact our Information Officer at [privacy@infodot.co.za](mailto:privacy@infodot.co.za).
 
