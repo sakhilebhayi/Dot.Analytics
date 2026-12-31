@@ -24,8 +24,7 @@
     <meta property="og:title" content="{{ $fullTitle }}">
     <meta property="og:description" content="{{ $description }}">
     <meta property="og:url" content="{{ $canonical }}">
-    <meta property="og:image" content="{{ url('/og-image.png') }}">
-    <meta name="twitter:card" content="summary_large_image">
+    @include('partials.share-image')
     <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     {{-- Roboto and the shared Dot UI 0.6.1 (one bundle: type, header, search pill, switcher), served from this site: the strict policy needs nothing more. --}}
